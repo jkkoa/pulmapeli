@@ -27,13 +27,14 @@ const MODES={
     {to:10, n:3,walls:1,kinds:'cc',moves:[2,3],ease:[.97,.9],meet:true,slide:1,brain:.75},
     {to:12, n:4,walls:2,kinds:'cc',moves:[4,4],ease:[.8,.75],slide:1,brain:.35},
     {to:14, n:3,walls:2,kinds:'cc',moves:[3,3],ease:[.95,.9],meet:true,gate:1,brain:.8},
-    {to:16, n:4,walls:4,kinds:'cc',moves:[4,5],ease:[.8,.72],gate:1,brain:.35},
-    {to:17, n:5,walls:5,kinds:'cc',moves:[5,5],ease:[.75,.75],brain:.3,detours:1},
+    {to:15, n:4,walls:3,kinds:'cc',moves:[3,3],ease:[.88,.88],gate:1,brain:.6},                 // a bridge: only the board grows
+    {to:16, n:4,walls:4,kinds:'cc',moves:[4,4],ease:[.8,.8],gate:1,brain:.4},
+    {to:17, n:4,walls:3,kinds:'cc',moves:[4,4],ease:[.78,.78],brain:.35,detours:1},
     {to:19, n:3,walls:1,kinds:'cs',moves:[2,3],ease:[.97,.9],meet:true,brain:.75},
     {to:21, n:4,walls:3,kinds:'cs',moves:[4,4],ease:[.8,.75],brain:.35,detours:1},
     {to:23, n:3,walls:1,kinds:'cc',moves:[2,3],ease:[.97,.9],meet:true,warp:1,brain:.75},
     {to:25, n:4,walls:2,kinds:'cc',moves:[4,4],ease:[.8,.75],warp:1,brain:.35},
-    {to:33, n:4,walls:3,kinds:'cc',moves:[4,5],ease:[.78,.68],brain:.3,mix:[{slide:2},{walls:5,gate:1},{kinds:'cs',walls:3,detours:1},{n:5,walls:4,warp:1}]},
+    {to:33, n:4,walls:3,kinds:'cc',moves:[4,5],ease:[.78,.68],brain:.3,mix:[{slide:2},{walls:5,gate:1},{kinds:'cs',walls:3,detours:1},{n:5,walls:4,detours:1},{slide:2},{walls:5,gate:1},{kinds:'cs',walls:3,detours:1},{n:5,walls:4,warp:1}]},
     {to:35, n:4,walls:2,kinds:'ccc',moves:[3,3],ease:[.88,.82],meet:true,brain:.45},
     {to:49, n:4,walls:3,kinds:'cc',moves:[4,6],ease:[.72,.6],brain:.25,mix:[{kinds:'cs',slide:1},{walls:4,gate:1},{kinds:'ccc',walls:2},{n:5,walls:5,slide:2},{kinds:'cs',warp:1},{n:5,walls:6,detours:2},{kinds:'ccs',walls:2}]}],
     endless:[{n:4,walls:3,kinds:'cc',slide:1,warp:1},{n:4,walls:4,kinds:'cs',gate:1},{n:4,walls:2,kinds:'ccc',slide:1},{n:5,walls:5,kinds:'cs',warp:1},{n:4,walls:4,kinds:'cc',slide:1,gate:1},{n:4,walls:3,kinds:'ccs'},{n:5,walls:6,kinds:'cs',detours:2},{n:4,walls:4,kinds:'cc',warp:1,gate:1}]
@@ -63,16 +64,18 @@ function spec(level,mode='full'){
 const limitFor=shortest=>Math.max(6,2*shortest+2);         // moves before the pieces go back to the start
 const TRIES=3;                                             // run out this often and the puzzle is swapped for an easier one
 function easier(level,mode){
-  const now=spec(level,mode).target;
-  for(let l=level-1;l>Math.max(0,level-10);l--)if(spec(l,mode).target<now)return l;
+  // The nearest earlier level that children clearly manage better, and never one with more aliens to follow.
+  const now=spec(level,mode),better=s=>now.ease===undefined?s.target<now.target:s.ease>=Math.min(.9,now.ease+.08);
+  for(let l=level-1;l>0;l--){const s=spec(l,mode);if(s.kinds.length<=now.kinds.length&&better(s))return l}
   return level;                                            // already as easy as it gets: same level, new puzzle
 }
 function follow(level,mode,shortest,moves,ranOut){          // the next level for this pair
   if(ranOut>=TRIES)return easier(level,mode);
   if(ranOut===2)return level;                              // same kind of puzzle once more
   if(ranOut===1)return level+1;                            // solved it in the end: onward
-  // A neat solution skips one level, but never while meeting a twist, and never past the start of a chapter.
-  return level+(moves<=shortest+1&&!spec(level,mode).meet&&!spec(level+1,mode).meet?2:1);
+  // A neat solution skips one level, but never while meeting a twist, never past the start of a chapter,
+  // and not from level 26 on, where skipping would always miss the same twists.
+  return level+((mode!=='full'||level<25)&&moves<=shortest+1&&!spec(level,mode).meet&&!spec(level+1,mode).meet?2:1);
 }
 
 // ---- Movement ----
@@ -215,7 +218,7 @@ function attempt(s,rand){
 // Same level, mode and variant: same puzzle, on every device.
 // SEEDS: puzzles of the paced game chosen beforehand, four per level, three signs each (--- where only fewer good ones were found). They load at once and are the same everywhere.
 // Past the end of the list, and in the other modes, puzzles are made on the spot by the same rules.
-const SEEDS='00200500800500d00h01e02402f04g04c0030a501f01j01x01304303d02709403005l05u02d08s04904f04x00n01p0000ai1fb1qj2cg09y1qi15x1rp27m0di17i0601k524w1el0fi2nn04o2ii0j017r27b15l23962g3q507w4ax3zk1pr1j728307002803b03o0lg3b52md0ah0q906o00z0oc0b900o0cs0fs03o0b105i0hs0op0pf19d0uh02u02209b0410qh0n10n809r0uo0860900jj0qw22e2so1n12i02p24kx5b804n0bs0io01a0zf0px1mw0tz0761iz0ha0m12nb2q10nz0ek0b000v00001f00b0jt0c10r606g0fx0j809z08d00p01a01y---4dk2ua2c01fk13p0b90be06303107a01l5p35p5g2ya0c00804d0a80iy0mr0et0il0zj0dm05s01f0700vc10m1bg1432vk2dl01p38m01j05507500243c21b2hm08304r0ck0e60dk0f70hm0cr0f201w09602q00r18l0r718f14c50d5cv2bn67q---06w---0440q50ro1d0053aj3km86l0m5s06v01t05g0ab0ba06g0rh05e0pb06z0zp0in1pl30b2t72al3f44587cd86p00w0210ss0qg0qr---0ed054aoi8pikndj7v07i03f0dq0gh01u0df0j103v2jk3qn02c3220gd04q1as06u0vy21s2f55om06a11p0kp0pi1j21bj0le1jmj5j75ohw06450m60br06c0650440e50hr05e1dg18e0lp37k0as0zv0mb1n702k2yf1lb15d00605v01t02g0s20ab0fk0820a61gm4pj3cl0270b000t0br01v04n08s09q0wf17b2qo2tb0gt17707s1u43124473qe1yz0sr05j019---0de01z---1870q84xs72c5l004w04s02d0bq06004r08f03k0gt0va27u21y20q04l1uo1hq2j34df58c29v0k00q60pg0280kl0ku05w0vkekd8dojhl80f09007c08900c0j606q0ha07y3032r50j623u0l01br1pd1gp1wz0hd1mb1kz04u02h0700ap0j10650wq0ov25312l1bf1pz04u08n00f03f09c00d05b0650ak07b0sn25g1ss1wj0tv1pw18y06i3b72440qo03k0mq06f0dm01z05c13x5ju3410gs0j908d0cv07w04w08t08m03904w26z1ws1yu1cy1u91ws0re05f1ue2hy15h29s07t0fu------05k0al0si0kt1lb2402nm20r01z01l03o06g03704g00o01c0x71ia1ky10s2lw0rj0k02hf00m0hm0tx2ma---0030490190hn0180m50rh0p81uj1dk2b102x01h05s03d07405i03d0991430kf13r17v2op3yu3bv2q40qq15r0ay1ys0di05206y---0ql0g60gk05b2m12ue0ot05d04506205g06507x04m0cm09p1uh0jz0bq1y410k0fl1k11by17t3h230c10s0bn0k00pn08r---04x0xp0fq0s77v57qv49r05i01v06c03z07703y00909f2st0az1q515207m1r41uj08c10r13i02x14c0k208q0p20ki0b80ib08f0r62ro0nh06s1ul04b05l03k02v0420ex07y0162dt01l2011jk---0gk29x2fp1m74d639h3m90i00lc---0b90nk05p05b0bt38g2kr2150xi07003p02l01b05600b00s02401o2ne0j82350qg0b90pv1m12bc2do0px2gx08x0bp---0f40bs0gz0pv03m1xr39d0xn17d07t07802500607u04707601w0db1ad16x0ge77y14x3up14e0280o101n02e03300l0wy05v0xx04y0460ey21c1pu3wq30q07503701s01003c01a0200dn0ri28p1jo02v16v1tj0bh1p71c91a82eo---0sg---09n0dq12a0oh0cp0cg1x102m30p1cy03j06t04o03p01s08807k02s09o27o2fb0je1gx1ek1l069y1ez08a1k919p0nv07r0ur0dt03k01b0n40c93rd0uy10413u02j094---07d05u0d30740340nc16y0o00l616t1ki0g50l50q31sd1mg1790oh08200y0oh0b20dq0nt0do2p80zi3g11wg04003203403601602200e031';
+const SEEDS='00200500800500d00h01e02402f04g04c0030a501f01j01x01304303d02709403005l05u02d08s04904f04x00n01p0000ai1fb1qj2cg09y1qi15x1rp27m0di17i0601k524w1el0fi2nn04o2ii0j017r27b15l239c3qd2yt9tf1y7q2mtga8loui0yk0l407e0320lg3b52md0ah0q906o00z0oc0b900o0cs0fs03o0b105i0hs0op0pf19d0uh02u02209b0410qh0n10n809r0uo0860900jj0qw22e2so1n12i02p24kx5b804n0bs0io01a0kg0531nc1lx0761iz0ha0m12nb2q10nz0ek0b000v00001f00b0jt0c10r606g0fx0j809z08d00p01a01y---4dk2ua2c01fk13p0b90be06303107a01l5p35p5g2ya0c00804d0a80iy0mr0et0il0zj0dm05s01f0700vc10m1bg1432vk2dl01p38m01j05507500243c21b2hm08304r0ck0e60dk0f70hm0cr0f201w09602q00r18l0r718f14c50d5cv2bn67q---06w---0440q50ro1d0053aj3km86l0m5s06v01t05g0ab0ba06g0rh05e0pb06z0zp0in1pl30b2t72al3f44587cd86p00w0210ss0qg0qr---0ed054aoi8pikndj7v07i03f0dq0gh01u0df0j103v2jk3qn02c3220gd04q1as06u0vy21s2f55om06a11p0kp0pi1j21bj0le1jmj5j75ohw06450m60br06c0650440e50hr05e1dg18e0lp37k0as0zv0mb1n702k2yf1lb15d00605v01t02g0s20ab0fk0820a61gm4pj3cl0270b000t0br01v04n08s09q0wf17b2qo2tb0gt17707s1u43124473qe1yz0sr05j019---0de01z---1870q84xs72c5l004w04s02d0bq06004r08f03k0gt0va27u21y20q04l1uo1hq2j34df58c29v0k00q60pg0280kl0ku05w0vkekd8dojhl80f09007c08900c0j606q0ha07y3032r50j623u0l01br1pd1gp1wz0hd1mb1kz04u02h0700ap0j10650wq0ov25312l1bf1pz04u08n00f03f09c00d05b0650ak07b0sn25g1ss1wj0tv1pw18y06i3b72440qo03k0mq06f0dm01z05c13x5ju3410gs0j908d0cv07w04w08t08m03904w26z1ws1yu1cy1u91ws0re05f1ue2hy15h29s07t0fu------05k0al0si0kt1lb2402nm20r01z01l03o06g03704g00o01c0x71ia1ky10s2lw0rj0k02hf00m0hm0tx2ma---0030490190hn0180m50rh0p81uj1dk2b102x01h05s03d07405i03d0991430kf13r17v2op3yu3bv2q40qq15r0ay1ys0di05206y---0ql0g60gk05b2m12ue0ot05d04506205g06507x04m0cm09p1uh0jz0bq1y410k0fl1k11by17t3h230c10s0bn0k00pn08r---04x0xp0fq0s77v57qv49r05i01v06c03z07703y00909f2st0az1q515207m1r41uj08c10r13i02x14c0k208q0p20ki0b80ib08f0r62ro0nh06s1ul04b05l03k02v0420ex07y0162dt01l2011jk---0gk29x2fp1m74d639h3m90i00lc---0b90nk05p05b0bt38g2kr2150xi07003p02l01b05600b00s02401o2ne0j82350qg0b90pv1m12bc2do0px2gx08x0bp---0f40bs0gz0pv03m1xr39d0xn17d07t07802500607u04707601w0db1ad16x0ge77y14x3up14e0280o101n02e03300l0wy05v0xx04y0460ey21c1pu3wq30q07503701s01003c01a0200dn0ri28p1jo02v16v1tj0bh1p71c91a82eo---0sg---09n0dq12a0oh0cp0cg1x102m30p1cy03j06t04o03p01s08807k02s09o27o2fb0je1gx1ek1l069y1ez08a1k919p0nv07r0ur0dt03k01b0n40c93rd0uy10413u02j094---07d05u0d30740340nc16y0o00l616t1ki0g50l50q31sd1mg1790oh08200y0oh0b20dq0nt0do2p80zi3g11wg04003203403601602200e031';
 const seeded=(level,variant,k)=>random(level*7919+variant*104729+k*15485863+1000003);
 function makeLevel(level,mode='full',variant=0){
   const s=spec(level,mode),v=[0,1,2,3].map(k=>(variant+k)%4).find(k=>SEEDS[((level-1)*4+k)*3]!=='-'),known=mode==='full'&&SEEDS.substr(((level-1)*4+v)*3,3),done=p=>Object.assign(p,{level,mode,variant,limit:limitFor(p.shortest)});

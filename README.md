@@ -6,7 +6,7 @@ One player presses left and right, the other presses up and down. Every press mo
 
 ## Play
 
-Open `index.html` in a browser. It is one self-contained file and needs no internet connection once loaded. Tapping the puzzle number in the top left corner opens the setup panel for the adult.
+Open `index.html` in a browser. It is one self-contained file and needs no internet connection once loaded. Hold the puzzle number in the top left corner for a second to open the setup panel for the adult. New pair and Goodbye there also need a hold. The game remembers where a pair was, so they can carry on after the page closes, until someone chooses New pair.
 
 ## Files
 
