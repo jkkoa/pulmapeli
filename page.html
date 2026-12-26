@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Linked moves neon</title>
+<meta name="claude:search" content="A two-player puzzle game for one shared tablet, drawn as a neon retro space screen in pixel art. One player presses left and right, the other up and down, and every press moves all the little aliens at once. Every target must be covered at the same moment, within a move limit. Animated arrow squares, spirals to warp through, a plate that opens a flower gate, a mirrored violet alien, undo, a goodbye scene, and a setup panel for the adult.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0a0a1c;color:#e8f6ff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;overflow:hidden}
+canvas{position:absolute;left:0;top:0;pointer-events:none}
+#view{image-rendering:pixelated}
+#glow{mix-blend-mode:screen;opacity:.5}
+#game>button{position:absolute;padding:0;border:0;background:none;border-radius:22px;touch-action:none;cursor:pointer;-webkit-appearance:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8fe6ff;outline-offset:2px}
+[hidden]{display:none!important}
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:18px;padding:22px;background:#15183a;color:#e8f6ff;box-shadow:0 12px 60px #000a;-webkit-user-select:text;user-select:text;touch-action:auto}
+dialog::backdrop{background:#05050fcc}
+dialog button,dialog select,#level{font:inherit;color:inherit;border:2px solid #44508f;background:#0f1230;border-radius:14px;min-height:48px;min-width:48px;padding:0 16px}
+dialog h2{font-size:22px;line-height:1.15;margin:0}dialog h3{font-size:16px;margin:24px 0 8px}dialog p{margin:8px 0 0;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.ends{justify-content:space-between}
+#mode{width:100%}#level{width:92px;text-align:center;padding:0}
+label.check{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:4px}label.check input{width:24px;height:24px;accent-color:#25e0ff}
+</style>
+</head>
+<body>
+<main id="game">
+  <canvas id="view" aria-hidden="true"></canvas><canvas id="glow" aria-hidden="true"></canvas>
+  <button id="setup" type="button" aria-label="Setup, for the adult"></button>
+  <button id="undo" type="button" aria-label="Undo"></button>
+  <button id="again" type="button" aria-label="Start this puzzle again"></button>
+  <button id="k2" type="button" aria-label="Left"></button>
+  <button id="k0" type="button" aria-label="Right"></button>
+  <button id="k3" type="button" aria-label="Up"></button>
+  <button id="k1" type="button" aria-label="Down"></button>
+  <button id="next" type="button" aria-label="Next puzzle" hidden></button>
+</main>
+<p id="say" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0"></p>
+<dialog id="panel" aria-labelledby="ph">
+  <div class="row ends"><h2 id="ph">Setup, for the adult</h2><button id="close" type="button">Close</button></div>
+  <div class="row" style="margin-top:16px"><button id="fresh" type="button">Start fresh for a new pair</button><button id="bye" type="button">Say goodbye</button></div>
+  <h3><label for="mode">What to play</label></h3>
+  <select id="mode">
+    <option value="full">Full ramp with twists</option>
+    <option value="one">No twists</option>
+    <optgroup label="Try one twist from easy to hard"><option value="slide">Slide squares</option><option value="warp">Warps</option><option value="gate">Plate and gate</option><option value="mirror">Mirrored alien</option></optgroup>
+  </select>
+  <h3><label for="level">Level</label></h3>
+  <div class="row"><button id="less" type="button" aria-label="Previous level">−</button><input id="level" type="number" inputmode="numeric" min="1" max="9999" value="1"><button id="more" type="button" aria-label="Skip to next level">+</button></div>
+  <p id="about"></p>
+  <p>Jumping to a level here gives the same puzzle on every iPad.</p>
+  <label class="check"><input id="swap" type="checkbox" checked> Swap the two players' controls every puzzle</label>
+  <label class="check"><input id="follow" type="checkbox" checked> Levels follow the pair</label>
+  <label class="check"><input id="limit" type="checkbox" checked> Move limit, then back to the start</label>
+  <label class="check"><input id="sound" type="checkbox"> Sounds</label>
+  <div class="row" style="margin-top:8px"><button id="hint" type="button">Show the next move</button></div>
+</dialog>
+<script id="engine">
+/*ENGINE*/</script>
+<script>
+/*GAME*/</script>
+</body>
+</html>

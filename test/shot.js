@@ -1,0 +1,1 @@
+const {open}=require('./film.js');(async()=>{const[,,w,h,...ls]=process.argv;const{b,p}=await open(+w,+h,{deviceScaleFactor:2});for(const l of ls){await p.evaluate(async l=>{game.load(+l);await go(200)},l);await p.screenshot({path:`/tmp/q${h}-${l}.png`})}await b.close()})()
