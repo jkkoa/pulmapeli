@@ -252,7 +252,7 @@ function word(t,x,y,col,k=2){                                 // centred on x, y
   let w=-k;for(const c of t)w+=c===' '?k*4:(LETTERS[c][0].length+1)*k;g.fillStyle=col;x=round(x-w/2);y=round(y-3.5*k);
   for(const c of t){if(c===' '){x+=k*4;continue}LETTERS[c].forEach((r,j)=>[...r].forEach((b,i)=>{if(b==='1')g.fillRect(x+i*k,y+j*k,k,k)}));x+=(LETTERS[c][0].length+1)*k}
 }
-const menu={open:false,x:0,level:1,wait:0,hold:0,q:spring(0,420,17)},MW=()=>min(140,floor((W-40)/2)),MY=()=>round(H/2-82);
+const menu={open:false,x:0,dots:0,shut:-1e9,level:1,wait:0,hold:0,q:spring(0,420,17)},MW=()=>min(140,floor((W-40)/2)),MY=()=>round(H/2-82);
 const slot=(i,j)=>()=>[round(W/2)-MW()-4+i*(MW()+8),MY()+88+j*48,MW(),KH],plain=['#14406e','#0b2340'],other=['#27356f','#151d42'];
 const MENU={less:{box:()=>[round(W/2)-MW()-4,MY()+22,56,KH],arrow:2,c:plain},more:{box:()=>[round(W/2)+MW()+4-56,MY()+22,56,KH],arrow:0,c:plain},
   hint:{box:slot(0,0),text:()=>'HINT',c:plain},sound:{box:slot(1,0),text:()=>opts.sound?'SOUND ON':'SOUND OFF',c:plain,lit:()=>opts.sound},
@@ -264,7 +264,8 @@ function drawMenu(){
   for(const k in MENU){const m=MENU[k],[x,y0,w,h]=m.box(),y=y0+off,d=m.s.x*4.4;
     if(k==='close'){g.fillStyle=BG;g.fillRect(x,y0,w,h);const c=x+w/2,e=y0+h/2+m.s.x*2;g.fillStyle=ICE;for(let i=-6;i<6;i++){g.fillRect(round(c+i),round(e+i),2,2);g.fillRect(round(c+i),round(e-i-1),2,2)}continue}
     const lit=m.lit?.();drawKey(x,y,w,h,m.s.x,lit?'#1f86b8':mix(m.c[0],CYAN,m.s.x*.25),lit?'#0f4a6b':m.c[1]);
-    if(m.arrow!==undefined)arrow(x+w/2,y+h/2+d,m.arrow,.85,ICE);else word(m.text(),x+w/2,y+h/2+d,m.lit&&!lit?'#8fb4d8':ICE)}
+    if(m.arrow!==undefined)arrow(x+w/2,y+h/2+d,m.arrow,.85,ICE);else{if(m.held>0){g.save();g.beginPath();g.rect(x,y,w*m.held,h+6);g.clip();drawKey(x,y,w,h,m.s.x,'#2580cc','#14406e');g.restore()}
+      word(m.tell>now?'HOLD':m.text(),x+w/2,y+h/2+d,m.lit&&!lit?'#8fb4d8':ICE)}}
   g.globalAlpha=1;
 }
 function drawKey(x,y,w,h,s,face,edge){g.fillStyle=edge;box(x,y+5,w,h,9);g.fillStyle=face;box(x,y+s*4.4,w,h,9)}
@@ -286,11 +287,11 @@ function icon(rows,x,y,a){
   const c=cos(a),s=sin(a),n=rows.length,m=rows[0].length;for(let j=-10;j<10;j++)for(let i=-10;i<10;i++){const u=i+.5,v=j+.5,p=floor(u*c+v*s+m/2+.001),q=floor(v*c-u*s+n/2+.001);if(rows[q]?.[p]==='#')g.fillRect(x+i,y+j,1,1)}}
 function drawTools(){
   g.fillStyle=mix(BG,ICE,.25+.75*tools.fade);icon(ICON.undo,W-64,18,tools.undo.x);icon(ICON.again,W-24,18,tools.again.x);
-  g.fillStyle='#4a5a9a';const mx=16+String(title.n).length*13+10;for(let i=0;i<3;i++)g.fillRect(mx+i*5,17,2,2);
+  const mx=16+String(title.n).length*13+10;for(let i=0;i<3;i++){const k=clamp(menu.dots*3-i);g.fillStyle=mix('#4a5a9a',WHITE,k);const r=k>.5?4:2;g.fillRect(mx+i*5-(r>>2),17-(r>>2),r,r)}      // they fill up while the adult holds them
 }
 
 // ---------------------------------------------------------------- one frame
-let asleep=0,hud=1,invite=0,gone=[],trip=null,moving=false,shared=0,L=null,cellsAt=[],trail=[],won=false,busy=1,mode='full',num=1,turns=0,seen={},count={press:0,moves:0,undo:0,t:0},runs=0,swapped=null,T=[],A=[],gate=null,plate=null,blinkAt=1500,idleAt=0,ghostT=0;
+let asleep=0,hud=1,invite=0,gone=[],trip=null,moving=false,shared=0,L=null,cellsAt=[],trail=[],won=false,busy=1,mode='full',num=1,turns=1,trips=0,seen={},count={press:0,moves:0,undo:0,t:0},runs=0,swapped=null,T=[],A=[],gate=null,plate=null,blinkAt=1500,idleAt=0,ghostT=0;
 function advanceAll(dt){
   for(const t of[...live]){if(now<t.t)continue;const p=clamp((now-t.t)/t.ms);if(p>=1)live.delete(t);t.f(t.ease(p));if(p>=1)t.r()}
   for(const k of keys){run(k.s,dt);run(k.a,dt);k.f=max(queued?.keep&&queued.m===k.m?.7:0,k.f-dt*5)}
@@ -307,7 +308,8 @@ function advanceAll(dt){
   for(const a of A){if(a.until&&now>a.until){a.until=0;a.th.to=0;a.ey.to=0}advanceAlien(a,dt)}for(const a of gone)advanceAlien(a,dt);
   if(now>blinkAt&&A.length){const pads=Math.random()<.3,me=A;blinkAt=now+rnd(4200,1900);tween(190,t=>{const o=abs(t*2-1);if(!pads)me.forEach(a=>a.open=o);else T.forEach(q=>{if(q.type==='pad')q.open=o})})}
   if(num===1&&!count.press&&!busy&&now>invite){if(invite)[2,0,3,1].forEach((m,i)=>tween(1,()=>{if(!busy&&!count.press){keys[m].s.v=17;keys[m].f=.55}},E.line,(i>>1)*650+(i%2)*110));invite=now+(invite?5200:3800)}
-  if(!busy&&!won&&now-idleAt>400&&guess!==turns*9+runs){guess=turns*9+runs;if(on('follow'))for(const m of[0,99])ask(follow(L.level,mode,L.shortest,m,runs));else ask(L.level+1);if(runs>=TRIES-1)ask(easier(L.level,mode))}      // whatever comes next is ready long before it is needed
+  const tired=runs>=TRIES-1||!!L&&count.moves>=(TRIES-1)*L.limit,key=runs*2+tired;
+  if(!busy&&!won&&now-idleAt>400&&guess!==key){guess=key;if(on('follow'))for(const m of[0,99])ask(follow(L.level,mode,L.shortest,m,runs));else ask(L.level+1);if(tired)ask(easier(L.level,mode))}      // whatever comes next is ready long before it is needed
   if(!busy&&!won&&now-idleAt>6500&&!calm.matches)fidget();
 }
 const near=o=>A.filter(a=>a.k===o.k&&a.z<60).sort((a,b)=>hypot(a.u-cx(o.c),a.v-cy(o.c))-hypot(b.u-cx(o.c),b.v-cy(o.c)))[0];
@@ -332,9 +334,9 @@ function draw(){
 }
 let last=0,odd=false;
 function loop(t){
-  requestAnimationFrame(loop);let dt=clamp((t-last)/1000,0,.034);last=t;
+  requestAnimationFrame(loop);let dt=clamp((t-last)/1000,0,.1);last=t;
   for(const f of[1/60,1/120])if(abs(dt-f)<.0026)dt=f;            // browsers round the time: even steps look smoother
-  now+=dt*1000;advanceAll(dt);draw();
+  const n=max(1,Math.ceil(dt/.034-.01));for(let i=0;i<n;i++){now+=dt*1000/n;advanceAll(dt/n)}draw();      // a slow iPad skips pictures, but the game keeps its speed
 }
 
 // ---------------------------------------------------------------- moves
@@ -421,45 +423,48 @@ async function press(m){
   if(L===me)resume();return true;
 }
 async function celebrate(me){
-  $('say').textContent='Solved';prepare();sync();
+  $('say').textContent='Solved';prepare();sync();save();
   await wait(170);if(L!==me)return;
   const cols=[...new Set(A.map(a=>a.look.line)),GOLD,CYAN],dance=(num+A.length)%3;tween(1500,t=>sky.flash=sin(min(1,t*1.4)*PI*.5)*(1-E.in(t)*.6));
   [523,659,784,1047].forEach((f,i)=>tone(f,260,{at:i*85}));
-  A.forEach(a=>feel(a,'happy',99999));tween(330,t=>deck.rise=1-E.in(t));tween(240,t=>tools.fade=1-t);
-  if(calm.matches){danced=true;tween(200,t=>deck.next=t);return}
+  A.forEach(a=>feel(a,'happy',99999));const mine=()=>L===me&&won,ready=()=>{danced=true;sync()};tween(330,t=>{if(mine())deck.rise=1-E.in(t)});tween(240,t=>{if(mine())tools.fade=1-t});
+  if(calm.matches){tween(200,t=>{if(mine())deck.next=t},E.line,900).then(()=>{if(mine())ready()});return}
   // First small hops in a pattern that changes from puzzle to puzzle, then one big jump that lands together.
   const small=(a,ms,h,turn)=>{a.q.v=-9;return tween(70).then(()=>{a.q.v=9;return tween(ms,t=>{a.z=h*4*t*(1-t);a.turn=turn*sin(t*PI)})}).then(()=>{a.z=0;a.turn=0;land(a,.7)})};
-  tween(420,t=>deck.next=t,E.back,260);
   await Promise.all(A.map((a,i)=>tween(1,()=>{},E.line,i*(dance===1?170:70)).then(()=>small(a,dance===1?200:230,dance===1?22:16,dance===2?a.side*.9:0)).then(()=>dance===2?small(a,210,12,-a.side*.9):0)));if(L!==me)return;
-  if(early){danced=true;return next()}
+  tween(420,t=>{if(mine())deck.next=t},E.back,220);               // the big button arrives with the landing, so a leftover tap on the keys can't skip the party
   A.forEach(a=>a.q.v=-15);await wait(120);if(L!==me)return;
   A.forEach(a=>a.q.v=12);await Promise.all(A.map(a=>tween(520,t=>{a.z=(A.some(b=>b!==a&&abs(b.u-a.u)<.1&&abs(a.v-b.v-1)<.1)?20:a.v<1?34:44)*(1-abs(2*t-1)**2.4);a.turn=a.side*TAU*E.io(clamp(t/.58))})));if(L!==me)return;
   A.forEach(a=>{a.z=0;a.turn=0;land(a,1.25);wave(a.u,a.v,8,a.look.line,6.5);ring(a.u,a.v,a.look.line,1.5,700);const[x,y]=at(a.u,a.v,20);burst(x,y,22,cols,{a:-PI/2,s:1.3,v:230,g:300,ms:1000})});
-  danced=true;if(early)return next();
+  if(!mine())return;ready();
   for(let r=1;L===me&&won;r++){await wait(1500);if(L!==me||!won||busy===2)return;A.forEach(a=>{const s=r%2?a.side:-a.side;a.q.v=-5;tween(300,t=>{if(busy===2||L!==me)return;a.z=9*4*t*(1-t);a.turn=s*sin(t*PI)*.8}).then(()=>{if(busy===2||L!==me)return;a.turn=0;a.z=0;if(L===me)land(a,.6)})})}
 }
 // Out of moves: nobody lost. The aliens get sleepy, and bubbles carry them back while the energy fills up again.
 async function runOut(me){
   $('say').textContent='Out of moves. Back to the start.';A.forEach(a=>{feel(a,'sleepy',99999);a.q.to=-.16;a.th.to=0});tone(330,420,{to:165,type:'sine'});
   await wait(380);if(L!==me)return;runs++;
-  if(runs>=TRIES&&on('follow')){const to=easier(L.level,mode);done();await leave(me);if(L===me)advance(to);return}
+  if(stuck())return swap(me);
   trail=[];cellsAt=L.start.slice();refill(L.limit,38);tone(196,700,{to:523,type:'sine'});
   await Promise.all(A.map(async(a,i)=>{const u=a.u,v=a.v,U=cx(cellsAt[i]),V=cy(cellsAt[i]);await tween(200,t=>a.bubble=t,E.back,i*70);a.q.to=0;
     await tween(660,t=>{const p=E.io(t);a.u=lerp(u,U,p)+sin(t*PI*2)*.05;a.v=lerp(v,V,p);a.z=30*sin(t*PI)**.7;a.turn=sin(t*PI*2)*.3});
     const[x,y]=at(a.u,a.v,16);burst(x,y,12,ICE,{v:130,g:90,ms:420});a.bubble=0;a.mood='';a.turn=0;a.z=0;land(a)}));
   if(L===me)settleBoard();
 }
+// Every move counts here, also those taken back: a pair that keeps starting over gets the same help as one that runs out.
+const stuck=()=>on('follow')&&(runs>=TRIES||count.moves>=TRIES*L.limit);
+async function swap(me){const to=easier(L.level,mode);drop();undos=0;done();await leave(me);if(L===me)advance(to)}      // an easier puzzle, and the puzzle number stays
 async function rewind(to,all){
   busy=1;moving=!all;unhint();idleAt=now;const me=L,n=all?trail.length:1;count.undo++;if(all)trail=[];cellsAt=to;for(const o of T)if(o.type==='pad'&&o.was)light(o);refill(L.limit-trail.length,all?14:0);tone(440,130,{to:294,type:'sine'});
   await Promise.all(A.map((a,i)=>{const u=a.u,v=a.v,U=cx(to[i]),V=cy(to[i]);const z0=a.z;if(U===u&&V===v)return tween(80,t=>a.z=z0*(1-t));let g0=0;a.mood='';a.hot=0;a.th.to=clamp((u-U)*2,-.5,.5);a.until=now+360;
     return tween(all?330:210,t=>{a.u=lerp(u,U,t);a.v=lerp(v,V,t);a.z=z0*(1-t)+8*sin(t*PI);if(now-g0>28&&!calm.matches){g0=now;ghosts.push({p:a.box,col:a.look.line,t:now})}},E.io).then(()=>{a.z=0;land(a,.7)})}));
-  if(L===me){settleBoard();moving=false;resume()}
+  if(L===me){settleBoard();moving=false;if(!trail.length&&stuck())return swap(me);resume()}
 }
 // The adult ends the session: the board comes apart, the aliens step forward, wave, and fall asleep under the stars.
 async function goodbye(){
-  if(asleep)return;for(let i=0;i<60&&(busy===2||moving);i++)await wait(50);                // let a move or a trip finish first
+  for(let i=0;i<120&&(busy===2||moving||(busy&&!won));i++)await wait(50);                  // let a move, an arrival or a trip finish first
+  if(asleep)return;finished=won;stayAwake(false);
   const me=L,n=L.n,K=A.length,gap=min(n*.36,n/(K+.4)),still=()=>L===me&&asleep;busy=1;asleep=1;won=false;drop();unhint();sync();$('say').textContent='Goodbye';
-  const rise=deck.rise,fade=tools.fade,nx=deck.next,k=T.map(o=>o.b),f0=sky.flash;tween(380,t=>{deck.rise=rise*(1-t);deck.next=nx*(1-t);tools.fade=fade*(1-t)},E.in);tween(600,t=>hud=1-t,E.line,250);
+  const rise=deck.rise,fade=tools.fade,nx=deck.next,k=T.map(o=>o.b),f0=sky.flash;tween(380,t=>{if(still()){deck.rise=rise*(1-t);deck.next=nx*(1-t);tools.fade=fade*(1-t)}},E.in);tween(600,t=>{if(still())hud=1-t},E.line,250);
   cells.forEach((c,i)=>{c.on=false;tween(1,()=>c.s.to=0,E.line,i*22)});rings=[];net.r=1;net.ord=tileOrder(n,()=>rnd());tone(523,500,{to:392,type:'sine'});
   tween(calm.matches?300:1100,t=>{net.r=1-t;T.forEach((o,i)=>o.b=k[i]*tileIn(o.c,.2))},E.line,150).then(()=>{if(still())T.forEach(o=>o.b=0)});
   await wait(350);if(!still())return;
@@ -469,14 +474,14 @@ async function goodbye(){
   for(let r=0;r<3;r++){if(!still())return;A.forEach((a,i)=>tween(1,()=>{if(!still())return;feel(a,'happy',900);if(!calm.matches){a.lean.v=(r%2?-1:1)*a.side*8;a.q.v=5;a.th.to=(r%2?-1:1)*a.side*.28;a.until=0}tone(523+i*131+r*66,140,{to:587+i*131+r*66})},E.line,i*110));await wait(520)}
   if(!still())return;A.forEach((a,i)=>{const near=A[i?i-1:min(1,K-1)];a.mood='';a.th.to=clamp((near.u-a.u)*.5,-.5,.5);a.ey.to=0});await wait(650);if(!still())return;
   A.forEach((a,i)=>tween(1,()=>{if(still()){a.th.to=0;feel(a,'sleepy',1e9);a.q.to=-.12;tone(330-i*40,900,{to:196-i*20,type:'sine'})}},E.line,i*420));
-  tween(2200,t=>sky.night=t);await wait(1500);if(!still())return;asleep=2;sync();
+  tween(2200,t=>{if(still()&&asleep<3)sky.night=t});await wait(1500);if(!still())return;asleep=2;sync();
   while(still()){                                             // small breaths drift up, and now and then a star falls
     const a=A[floor(rnd(K))],[x,y]=at(a.u+.12,a.v+.3,0);if(!calm.matches)bits.push({x:x+6*a.s,y:y-30*a.s,vx:rnd(7,3),vy:-11,g:0,ms:1700,t:now,col:ICE,r:2});
     if(!calm.matches&&rnd()<.22)sky.fall={t:now,x:rnd(W*.8,W*.2),y:rnd(30,8)};await wait(900)}
 }
 async function wake(){                                        // a touch wakes them, and the puzzle they left comes back
-  const me=L,where=cellsAt.slice();asleep=3;A.forEach(a=>{a.mood='';a.q.to=0;a.q.v=11;tween(260,t=>a.z=14*4*t*(1-t)).then(()=>{a.z=0;if(L===me)land(a,.8)})});tone(392,240,{to:659});
-  const from=sky.night||0;tween(500,t=>{sky.night=from*(1-t);hud=t});await wait(520);if(L===me)load(L.level,L.variant,where)
+  const me=L,where=state();asleep=3;A.forEach(a=>{a.mood='';a.q.to=0;a.q.v=11;tween(260,t=>a.z=14*4*t*(1-t)).then(()=>{a.z=0;if(L===me)land(a,.8)})});tone(392,240,{to:659});
+  const from=sky.night||0;tween(500,t=>{sky.night=from*(1-t);hud=t});await wait(520);if(L!==me)return;if(finished){const to=nextLevel();done(1);trip=null;advance(to)}else load(L.level,L.variant,where)
 }
 function fidget(){                                            // left alone, they get restless together
   const me=L,stamp=idleAt=now-rnd(2500),still=()=>L===me&&!busy&&idleAt===stamp,w=floor(rnd(3));
@@ -511,17 +516,18 @@ function build(){
 function load(level,variant=0,where,go){
   if(asleep){asleep=0;hud=1;sky.night=0}
   if(!go)trip=null;
-  level=min(9999,max(1,floor(level)||1));turns++;busy=1;won=false;danced=early=false;undos=0;unhint();moving=false;drop();lastKey=-1;
+  level=min(9999,max(1,floor(level)||1));if(go)turns++;guess=-1;busy=1;won=finished=danced=false;undos=0;unhint();moving=false;drop();lastKey=-1;
   {const k=keyOf(level,mode,variant);L=made.get(k)||makeLevel(level,mode,variant);made.delete(k);asked.delete(k)}
   const oldN=B.n;frame(L.n);cellsAt=L.start.slice();trail=[];runs=0;count={press:0,moves:0,undo:0,t:Date.now()};
-  if(Array.isArray(where)&&where.length===cellsAt.length&&where.every((c,i)=>Number.isInteger(c)&&c>=0&&c<L.n*L.n&&!L.walls[i].has(c))&&L.left[L.code(where)]>0)cellsAt=where.slice();
+  const fits=a=>Array.isArray(a)&&a.length===cellsAt.length&&a.every(c=>Number.isInteger(c)&&c>=0&&c<L.n*L.n)&&L.left[L.code(a)]>0;
+  if(where?.of===print()&&Array.isArray(where.trail)&&where.trail.length<L.limit&&[...where.trail,where.at].every(fits)){cellsAt=where.at.slice();trail=where.trail.slice();runs=whole(where.runs,0);count.moves=whole(where.moves,0)}
   at0=cellsAt;waves=[];pulses=[];ghosts=[];build();{const old=A,was=oldN;A=cellsAt.map((_,i)=>{const a=trip&&trip!=='leap'&&old[i];if(!a||a.k!==L.kinds[i])return alien(i);a.u*=L.n/was;a.v*=L.n/was;a.i=i;a.gold=0;return a});gone=trip&&trip!=='leap'?old.filter(a=>!A.includes(a)):[];for(const a of gone){a.u*=L.n/was;a.v*=L.n/was;const z=a.z;tween(420,t=>a.z=z+330*t,E.in).then(()=>gone=gone.filter(q=>q!==a))}}bend=null;net.ord=null;
   cells=Array.from({length:L.limit},()=>({on:false,s:spring(0,520,17),f:0}));if(title.n!==num){title.n=num;title.q.v=9}
-  store.set('level-'+mode,level);if(!menu.wait)menu.level=level;
+  save();if(!menu.wait)menu.level=level;
   intro(L);
 }
 async function intro(me){
-  const quick=calm.matches?.4:1,mid=L.n/2,how=calm.matches?null:trip;trip=null;net.r=0;refill(L.limit,22);side(true);
+  const quick=calm.matches?.4:1,mid=L.n/2,how=calm.matches?null:trip;trip=null;net.r=0;refill(L.limit-trail.length,22);side(true);
   if(deck.rise<1){const r=deck.rise;tween(380,t=>deck.rise=lerp(r,1,t),E.back)}if(deck.next>0){const r=deck.next;tween(200,t=>deck.next=r*(1-t),E.in)}const f=tools.fade;tween(300,t=>tools.fade=lerp(f,1,t));
   if(how&&how!=='leap')await ARRIVE[how](me);
   else{
@@ -597,7 +603,7 @@ const ARRIVE={
 };
 const TRIPS=['leap','flip','tiles','spiral','pass'];
 async function leave(me){                                     // how they travel on: another way after every puzzle
-  busy=2;sky.from=sky.tint;const how=calm.matches?'leap':TRIPS[(num-2+TRIPS.length)%TRIPS.length];trip=how;
+  busy=2;sky.from=sky.tint;const how=calm.matches?'leap':TRIPS[trips++%TRIPS.length];trip=how;
   A.forEach(a=>{a.q.v=-9;a.bubble=0;a.mood='happy';a.moodT=now+9999;a.q.to=0});if(how==='leap')tone(262,420,{to:1047,type:'sine'});
   tween(280,t=>deck.next=1-t,E.in);await wait(calm.matches?1:110);if(L!==me)return;
   sky.tint=num%5;if(how!=='leap'){tween(900,t=>{sky.mix=t;sky.flash*=.94});A.forEach(a=>a.free=true);rings=[];return LEAVE[how](me)}
@@ -607,10 +613,10 @@ async function leave(me){                                     // how they travel
   const z0=A.map(a=>a.z);await Promise.all(A.map((a,i)=>tween(400,t=>{a.z=z0[i]*(1-t)+330*t;a.turn*=.8;if(!calm.matches&&Math.random()<.6){const[x,y]=at(a.u,a.v+.2,a.z);burst(x,y,1,a.look.line,{a:PI/2,s:.3,v:60,g:0,ms:420})}},E.in,i*60)));
 }
 function advance(level){const k=mode+level;load(level,seen[k]||0,null,1)}
-function done(){const k=mode+L.level;seen[k]=(seen[k]||0)+1;num++}
+function done(solved){const k=mode+L.level;seen[k]=(seen[k]||0)+1;if(solved)num++}      // only a solved puzzle moves the number on
 async function next(){
-  if(!won||busy===2||deck.next<.3)return;deck.q.v=14;if(!danced){early=true;return}      // an early tap is kept until the first hops are done
-  busy=2;early=false;const me=L,to=nextLevel();done();sync();await leave(me);if(L===me)advance(to)}
+  if(!won||busy===2||!danced)return;deck.q.v=14;
+  busy=2;const me=L,to=nextLevel();done(1);sync();await leave(me);if(L===me)advance(to)}
 function side(move){                                          // the two pairs of keys trade places after every puzzle
   const to=on('swap')&&turns%2===0?1:0;if(to===swapped)return;const first=swapped===null;swapped=to;
   if(first||!move){deck.x=to;place();return}
@@ -624,12 +630,20 @@ function place(x=swapped||0){
   put('next',nextBox());put('undo',[W-86,0,42,40],0);put('again',[W-38,0,38,40],0);put('setup',[2,2,String(title.n).length*13+36,30],0);
 }
 const store={get(k){try{return localStorage.getItem('neon2-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('neon2-'+k,v)}catch{}}};
-const opts={swap:true,follow:true,limit:true,sound:false},on=id=>opts[id],saved=()=>+store.get('level-'+mode)||1;
-function sync(){$('next').hidden=!won||busy===2;for(let m=0;m<4;m++)$('k'+m).hidden=won||!!asleep;$('undo').hidden=$('again').hidden=won||!!asleep;$('setup').hidden=asleep===1;place()}
-let danced=false,early=false,undos=0,queued=null,lastKey=-1;
+const opts={swap:true,follow:true,limit:true,sound:false},on=id=>opts[id],whole=(x,least)=>Number.isInteger(x)&&x>=least?x:least;
+// Where the pair is, kept after every move: if the page closes or reloads, they carry on from the same spot.
+const print=()=>[L.start,L.goal,[...L.walls[0]]].join('|');         // tells whether a stored position belongs to this very puzzle
+let finished=false,kept=null;
+function state(){
+  if(won){const k=mode+L.level,s={...seen,[k]:(seen[k]||0)+1},to=nextLevel();return {v:2,mode,num:num+1,turns:turns+1,seen:s,level:to,variant:s[mode+to]||0}}
+  return {v:2,mode,num,turns,seen,level:L.level,variant:L.variant,at:cellsAt,trail,runs,moves:count.moves,of:print()};
+}
+function save(){kept=state();store.set('session',JSON.stringify(kept))}
+function sync(){$('next').hidden=!won||!danced||busy===2;for(let m=0;m<4;m++)$('k'+m).hidden=won||!!asleep;$('undo').hidden=$('again').hidden=won||!!asleep;$('setup').hidden=asleep===1;place()}
+let danced=false,undos=0,queued=null,lastKey=-1;
 const unhint=()=>keys.forEach(k=>k.hint=0);
 function drop(){if(queued){keys[queued.m].s.to=0;queued=null}}
-function resume(){busy=0;if(undos){undos--;drop();if(trail.length)return stepBack();undos=0}const q=queued;drop();if(q&&(q.keep||now-q.t<90))hit(q.m)}
+function resume(){busy=0;save();if(undos){undos--;drop();if(trail.length)return stepBack();undos=0}const q=queued;drop();if(q&&(q.keep||now-q.t<90))hit(q.m)}
 function hit(m){const k=keys[m];
   if(won)return;
   if(busy){                                                   // the partner's press waits its turn, half down and lit; the same pair of keys counts only just before landing, so mashing stays harmless
@@ -643,7 +657,7 @@ addEventListener('keydown',e=>{if(menu.open||e.repeat)return;const m=['ArrowRigh
 const tap=(id,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();f()});b.addEventListener('click',e=>{if(e.detail===0)f()})};
 function stepBack(){tools.undo.v=-9;rewind(trail.pop())}
 tap('undo',()=>{if(busy){tools.undo.v=-6;if(moving&&undos<3)undos++}else if(trail.length)stepBack();else tools.undo.v=-3.5});
-tap('again',()=>{if(busy||!trail.length)tools.again.v=-3.5;else{tools.again.x=-TAU;rewind(L.start.slice(),true)}});
+tap('again',()=>{if(now-menu.shut<500)return;if(busy||!trail.length)tools.again.v=-3.5;else{tools.again.x=-TAU;rewind(L.start.slice(),true)}});
 tap('next',next);
 // Everything on the board answers a fingertip, though only the keys play.
 $('game').addEventListener('pointerdown',e=>{
@@ -660,8 +674,8 @@ $('game').addEventListener('pointerdown',e=>{
 // ---------------------------------------------------------------- setup, for the adult
 // Drawn like the rest of the game; the dialog only holds see-through buttons over the drawing.
 function openMenu(f=true){
-  if(menu.open===f)return;menu.open=f;menu.level=L.level;const x=menu.x;tween(calm.matches?1:f?260:180,t=>menu.x=lerp(x,f?1:0,t),f?E.out3:E.in);
-  if(f){placeMenu();$('panel').showModal();$('panel').focus()}else if($('panel').open)$('panel').close();
+  if(menu.open===f)return;menu.open=f;menu.level=L.level;const x=menu.x,p=$('panel');tween(calm.matches?1:f?260:180,t=>{if(menu.open===f)menu.x=lerp(x,f?1:0,t)},f?E.out3:E.in);
+  if(f){placeMenu();if(p.showModal)p.showModal();else p.setAttribute('open','');p.focus()}else{menu.shut=now;if(!p.close)p.removeAttribute('open');else if(p.open)p.close()}      // iPads before iPadOS 15.4 have no dialogs
 }
 function placeMenu(){for(const k in MENU){const[x,y,w,h]=MENU[k].box(),p=k==='close'?6:3;$(k).style.cssText=`left:${(x-p)*S}px;top:${(y-p)*S}px;width:${(w+2*p)*S}px;height:${(h+2*p)*S}px`}}
 const dip=k=>{const q=MENU[k].s;q.v=26;q.to=1;tween(90).then(()=>q.to=0)};
@@ -671,22 +685,42 @@ function turn(d){                                             // hold to run thr
   go();clearTimeout(menu.hold);const again=()=>{go();menu.hold=setTimeout(again,70)};menu.hold=setTimeout(again,420);
 }
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>clearTimeout(menu.hold));
-$('setup').onclick=()=>openMenu();
+// Some keys must be held, so that a curious child does not open Setup or wipe the pair's progress. show(0..1) draws how far the hold has come.
+const HOLD=900;
+function holdTap(id,f,show,short=()=>{}){
+  let turn=0,finger=null;const b=$(id),end=()=>{finger=null;turn++;show(0)};
+  b.addEventListener('pointerdown',e=>{if(e.button>0||finger!==null)return;e.preventDefault();finger=e.pointerId;const mine=++turn;tween(HOLD,t=>{if(turn===mine)show(t)}).then(()=>{if(turn===mine){end();f()}})});
+  for(const e of['pointerup','pointercancel'])addEventListener(e,e=>{if(finger!==null&&e.pointerId===finger){end();short()}});
+  b.addEventListener('click',e=>{if(e.detail===0)f()});       // keyboard and screen readers
+}
+const menuHold=(id,f)=>holdTap(id,()=>{if(menu.open){dip(id);clearTimeout(menu.wait);clearTimeout(menu.hold);menu.wait=0;openMenu(false);f()}},t=>MENU[id].held=t,()=>MENU[id].tell=now+1400);
+holdTap('setup',()=>openMenu(),t=>menu.dots=t);
 menuTap('close',()=>openMenu(false));menuTap('less',()=>turn(-1));menuTap('more',()=>turn(1));
 for(const k of['less','more'])$(k).addEventListener('click',()=>clearTimeout(menu.hold));
 menuTap('hint',()=>{openMenu(false);if(won||busy)return;const u=L.code(cellsAt),m=[0,1,2,3].find(m=>L.left[L.move(u,m)]===L.left[u]-1),k=keys[m];tween(1,()=>{k.hint=1;tween(2600).then(()=>k.hint=0)},E.line,200)});
 menuTap('sound',()=>{opts.sound=!opts.sound;store.set('sound',opts.sound?1:0);$('sound').setAttribute('aria-pressed',opts.sound);tone(523,160);tone(784,220,{at:90})});
-menuTap('fresh',()=>{openMenu(false);clearTimeout(menu.wait);menu.wait=0;num=1;turns=0;seen={};invite=0;load(1)});
-menuTap('bye',()=>{openMenu(false);goodbye()});
+menuHold('fresh',()=>{num=turns=1;trips=0;seen={};invite=0;load(1)});
+menuHold('bye',goodbye);
 $('panel').addEventListener('pointerdown',e=>{if(e.target===$('panel'))openMenu(false)});$('panel').addEventListener('close',()=>openMenu(false));
 
 const begin=d=>{
   opts.sound=store.get('sound')==='1';$('sound').setAttribute('aria-pressed',opts.sound);
-  const s=d?.v===1?d:null,m=s?.mode||store.get('mode');if(MODES[m])mode=m;
-  if(s){num=s.num||1;turns=(s.turns||1)-1;seen=s.seen||{}}
-  fit();load(s?.level||saved(),s?.variant||0,s?.at);sync();requestAnimationFrame(loop)};
+  let s=d;if(s?.v!==2)try{s=JSON.parse(store.get('session'))}catch{s=null}
+  if(s?.v!==2||!Object.keys(MODES).includes(s.mode))s=null;
+  if(s){mode=s.mode;num=whole(s.num,1);turns=whole(s.turns,1);for(const k in s.seen)seen[k]=whole(s.seen[k],0)}
+  fit();load(s?.level,whole(s?.variant,0),s);sync();requestAnimationFrame(loop)};
 addEventListener('resize',fit);
-const hot=self.claude?.hot;hot?.snapshot(()=>({v:1,mode,level:L?.level,variant:L?.variant,at:won?null:cellsAt,num,turns,seen}));
+// The screen stays on while a pair is thinking: until five minutes after the last touch, or goodbye. Safari wants a finished tap first.
+let lock=null,rest=0,wanted=false;
+async function stayAwake(yes=true){
+  wanted=yes;clearTimeout(rest);if(yes)rest=setTimeout(()=>stayAwake(false),300000);
+  if(!yes){lock?.release().catch(()=>{});lock=null;return}
+  if(lock&&!lock.released||!navigator.wakeLock)return;
+  try{const l=await navigator.wakeLock.request('screen');if(wanted&&(!lock||lock.released))lock=l;else l.release().catch(()=>{})}catch{}
+}
+addEventListener('pointerup',()=>{if(asleep!==1&&asleep!==2)stayAwake()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wanted)stayAwake()});
+const hot=self.claude?.hot;hot?.snapshot(()=>kept);
 hot?.ready?hot.ready(begin):begin(hot?.data);
-self.game={opts,setMode(m){mode=m},menu,set num(n){num=n},get L(){return L},get busy(){return busy},get won(){return won},get at(){return cellsAt},get trail(){return trail},load,press,hit,next,get A(){return A},get T(){return T}};
+self.game={opts,setMode(m){mode=m},menu,set num(n){num=n},set trips(n){trips=n},get L(){return L},get busy(){return busy},get won(){return won},get at(){return cellsAt},get trail(){return trail},load,press,hit,next,get A(){return A},get T(){return T}};
 }

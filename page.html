@@ -18,13 +18,13 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
 button:focus-visible{outline:3px solid #8fe6ff;outline-offset:2px}
 [hidden]{display:none!important}
 dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;touch-action:none}
-dialog:focus{outline:none}dialog::backdrop{background:none}
+dialog:not([open]){display:none}dialog:focus{outline:none}dialog::backdrop{background:none}
 </style>
 </head>
 <body>
 <main id="game">
   <canvas id="view" aria-hidden="true"></canvas><canvas id="glow" aria-hidden="true"></canvas>
-  <button id="setup" type="button" aria-label="Setup, for the adult"></button>
+  <button id="setup" type="button" aria-label="Setup, for the adult: hold to open"></button>
   <button id="undo" type="button" aria-label="Undo"></button>
   <button id="again" type="button" aria-label="Start this puzzle again"></button>
   <button id="k2" type="button" aria-label="Left"></button>
@@ -37,7 +37,7 @@ dialog:focus{outline:none}dialog::backdrop{background:none}
 <dialog id="panel" aria-label="Setup, for the adult">
   <button id="less" type="button" aria-label="Previous level"></button><button id="more" type="button" aria-label="Next level"></button>
   <button id="hint" type="button" aria-label="Show the next move"></button><button id="sound" type="button" aria-label="Sound" aria-pressed="false"></button>
-  <button id="fresh" type="button" aria-label="Start again for a new pair"></button><button id="bye" type="button" aria-label="Say goodbye"></button>
+  <button id="fresh" type="button" aria-label="Start again for a new pair: hold"></button><button id="bye" type="button" aria-label="Say goodbye: hold"></button>
   <button id="close" type="button" aria-label="Close setup"></button>
 </dialog>
 <script id="engine">
