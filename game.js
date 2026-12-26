@@ -722,5 +722,5 @@ addEventListener('pointerup',()=>{if(asleep!==1&&asleep!==2)stayAwake()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wanted)stayAwake()});
 const hot=self.claude?.hot;hot?.snapshot(()=>kept);
 hot?.ready?hot.ready(begin):begin(hot?.data);
-self.game={opts,setMode(m){mode=m},menu,set num(n){num=n},get L(){return L},get busy(){return busy},get won(){return won},get at(){return cellsAt},get trail(){return trail},load,press,hit,next,get A(){return A},get T(){return T}};
+self.game={opts,setMode(m){mode=m},menu,set num(n){num=n},set trips(n){trips=n},get L(){return L},get busy(){return busy},get won(){return won},get at(){return cellsAt},get trail(){return trail},load,press,hit,next,get A(){return A},get T(){return T}};
 }
