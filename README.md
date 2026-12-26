@@ -6,7 +6,7 @@ One player presses left and right, the other presses up and down. Every press mo
 
 ## Chapters
 
-The game opens on four portals. Each is a chapter of 15 designed puzzles, from easy (one square below the portal) to hardest (four squares). All are open from the start.
+The game opens on four portals. Each is a chapter of 15 designed puzzles, from easy (1) to hardest (4). All are open from the start.
 
 | Portal | What is in it |
 |---|---|
@@ -15,7 +15,7 @@ The game opens on four portals. Each is a chapter of 15 designed puzzles, from e
 | 3 | The violet alien that goes the other way, later with arrows, gate or spirals |
 | 4 | Everything together, with three aliens in the last two puzzles |
 
-Tap a portal, then the green key to carry on where the chapter was left, or a numbered dot to choose a puzzle. A dot lights up when its puzzle is solved. A pair that runs out of energy three times gets an easier generated puzzle and then moves on; the dot stays open.
+Tap a portal, then the green key to carry on where the chapter was left, or one of the 15 dots to choose a puzzle. A dot lights up when its puzzle is solved, and a finished portal glimmers. A pair that runs out of energy three times gets an easier generated puzzle and then moves on; the dot stays open.
 
 ## Play
 

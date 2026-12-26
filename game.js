@@ -638,37 +638,40 @@ function side(move){                                          // the two pairs o
 }
 
 // ---------------------------------------------------------------- the four portals: where every session starts and every chapter ends
-// The rim of a portal is its fifteen puzzles: a dot lights up for each one solved. The small squares below say how hard it is.
-const around=(x,y,r,i)=>{const a=-PI/2+(i+.5)*TAU/LAST;return [x+r*cos(a),y+r*sin(a)]};
+// Closed, a portal shows only its number. The open one has its fifteen puzzles in a row below; a dot lights up for each one solved.
+const dotAt=k=>{const row=W>H?LAST:5,d=min(40,(W-44)/(row-1)),y=W>H?H-38:H*.68;return [W/2+(k%row-(row-1)/2)*d,y+floor(k/row)*36]};
 function portal(x,y,r,col,o={}){
-  if(r<=1)return;const n=o.plain?26:44,full=!o.plain&&o.done.every(d=>d),dim=mix(BG,col,full?.95:.68+.3*(o.hot||0));
-  if(!o.plain)disc(x,y,r*.8,mix(BG,col,full?.18:.13));
-  for(const arm of o.plain?[0]:[0,1]){const p=[];for(let i=0;i<=n;i++){const t=i/n,q=(o.plain?1:.74)*r*(.08+.92*t**.8),a=t*TAU*(o.plain?1.6:1.15)+arm*PI+o.spin;p.push([x+q*cos(a),y+q*sin(a)])}line(p,o.plain?col:dim,o.thin||2)}
-  if(o.plain||o.numbers)return;
-  o.done.forEach((d,i)=>{const[a,b]=around(x,y,r,i);disc(a,b,(d?2.9:2)*(r/40)**.5,d?mix(col,WHITE,.25):mix(BG,col,.6))});
+  if(r<=1)return;const n=o.plain?26:40,from=o.plain?.08:.52,turns=o.plain?1.6:.8;
+  if(!o.plain)disc(x,y,r,mix(BG,col,.13));
+  for(const arm of o.plain?[0]:[0,1]){const p=[];for(let i=0;i<=n;i++){const t=i/n,q=r*(from+(1-from)*t**.8),a=t*TAU*turns+arm*PI+o.spin;p.push([x+q*cos(a),y+q*sin(a)])}line(p,o.plain?col:mix(BG,col,.8+.2*(o.hot||0)),o.thin||2)}
+  if(o.full)glimmer(x,y,r,col);
+}
+// A finished portal glimmers: now and then a small star lights up on it, each time in another place.
+function glimmer(x,y,r,col){
+  for(let k=0;k<4;k++){const c=now/1900+k*.27,t=calm.matches?.5:c%1,i=calm.matches?0:floor(c),a=(i*2.4+k*1.7)%TAU,q=r*(.72+.3*((i*.37+k*.61)%1)),l=round(sin(t*PI)*min(6,r*.12)),u=round(x+q*cos(a)),v=round(y+q*sin(a));if(l<1)continue;
+    g.fillStyle=mix(col,WHITE,.7);g.fillRect(u-l,v,2*l+1,1);g.fillRect(u,v-l,1,2*l+1);g.fillRect(u-1,v-1,3,3)}
 }
 // Where portal i is drawn now. The open one comes to the middle and grows; the others make room.
-const homeR=()=>min(H/2-34,W/2-30,122);
+const homeR=()=>min(H*.32,W/2-50,104),homeY=()=>W>H?H*.43:H*.38;
 function spotOf(i){
-  const wide=W>H,r0=wide?min(38,W/11,H*.15):min(52,W*.17),x0=wide?W/2+(i-1.5)*W*.232:W/2+(i%2-.5)*W*.46,y0=wide?H*.41:H*.23+(i>>1)*r0*2.95,mine=i===home.pick,z=E.io(home.z),bob=calm.matches?0:sin(now/1300+i*1.4)*2.5*(1-z);
+  const wide=W>H,r0=wide?min(38,W/11,H*.15):min(52,W*.17),x0=wide?W/2+(i-1.5)*W*.232:W/2+(i%2-.5)*W*.46,y0=wide?H*.42:H*.25+(i>>1)*r0*2.7,mine=i===home.pick,z=E.io(home.z),bob=calm.matches?0:sin(now/1300+i*1.4)*2.5*(1-z);
   if(!mine)return [x0,y0+bob,r0*(1-z)*(1+home.q[i].x*.15)];
-  return [lerp(x0,W/2,z),lerp(y0,H/2+4,z)+bob,lerp(r0,homeR(),z)*(1+home.q[i].x*.12)*(1+E.in(home.dive)*3)];
+  return [lerp(x0,W/2,z),lerp(y0,homeY(),z)+bob,lerp(r0,homeR(),z)*(1+home.q[i].x*.12)*(1+E.in(home.dive)*3)];
 }
-const goBox=()=>[round(W/2)-42,round(H/2)+28,84,40];
-// The puzzle a chapter goes on with: where they stopped, or the first one that is still open.
-function goesOn(c){const b=book[c],k=[...Array(LAST).keys()].map(i=>(b.at-1+i)%LAST).find(i=>!b.done[i]);return k===undefined?0:k+1}
+const goBox=()=>[round(W/2)-42,round(homeY())+26,84,40];
+// The puzzle a chapter goes on with: where they stopped, or the first one that is still open. A finished chapter starts over.
+function goesOn(c){const b=book[c],k=[...Array(LAST).keys()].map(i=>(b.at-1+i)%LAST).find(i=>!b.done[i]);return k===undefined?1:k+1}
 function drawHome(){
   const fade=home.x*(1-E.in(home.dive)*.9);
   for(let i=0;i<4;i++){
     const[x,y,r]=spotOf(i),mine=i===home.pick,b=book[i],z=mine?home.z:0,col=HUE[i];if(r<2)continue;g.globalAlpha=fade;
-    portal(x,y,r,col,{spin:now/2600*(i%2?-1:1)+home.dive**2*9+home.glow*3,done:b.done,numbers:mine&&z>.5,hot:home.glow*mine});
-    if(!mine||z<1){g.globalAlpha=fade*(1-z);g.fillStyle=mix(BG,ICE,.85);for(let k=0;k<=i;k++)g.fillRect(round(x+(k-i/2)*9)-2,round(y+r+13),4,4)}
+    portal(x,y,r,col,{spin:now/2600*(i%2?-1:1)+home.dive**2*9+home.glow*3,full:b.done.every(d=>d),hot:home.glow*mine});
+    if(z<1){g.globalAlpha=fade*(1-z)**2;word(String(i+1),x+1,y,mix(col,WHITE,.55),r>42?5:4)}
     if(mine&&z>.5){
       const on=goesOn(i);g.globalAlpha=fade*clamp(z*2-1)*(1-clamp(home.dive*3));
-      b.done.forEach((d,k)=>{const[u,v]=around(x,y,r,k),hot=k===home.dot?1:0,beat=k+1===on&&!home.party?.5+.5*sin(now/260):0,q=11.5+beat*1.2+hot*2;
-        disc(u,v,q,d?mix(col,WHITE,hot*.6):BG);g.strokeStyle=d?mix(col,WHITE,.3):mix(mix(BG,col,.6),WHITE,beat*.8+hot);g.lineWidth=2;g.beginPath();g.arc(u,v,q,0,TAU);g.stroke();
-        word(String(k+1),round(u)+.5,round(v)+.5,d?BG:mix(col,WHITE,.6),1)});
-      if(on&&!home.party){const[u,v,w,h]=goBox(),s=deck.q.x,p=.5+.5*sin(now/260);drawKey(u,v,w,h,s,mix('#5fae12','#8ede2e',p),'#2c5a08');arrow(u+w/2+sin(now/260)*2.4,v+h/2+s*4.4,0,1.15,'#f4ffd9')}
+      b.done.forEach((d,k)=>{const[u,v]=dotAt(k),hot=k===home.dot?1:0,beat=k+1===on&&!home.party?.5+.5*sin(now/260):0,q=6.5+beat+hot*2.5;
+        disc(u,v,q,d?mix(col,WHITE,hot*.6):BG);g.strokeStyle=mix(d?col:mix(BG,col,.6),WHITE,beat*.7+hot*.3);g.lineWidth=2;g.beginPath();g.arc(u,v,q,0,TAU);g.stroke()});
+      if(!home.party){const[u,v,w,h]=goBox(),s=deck.q.x,p=.5+.5*sin(now/260);drawKey(u,v,w,h,s,mix('#5fae12','#8ede2e',p),'#2c5a08');arrow(u+w/2+sin(now/260)*2.4,v+h/2+s*4.4,0,1.15,'#f4ffd9')}
     }
   }
   g.globalAlpha=1;
@@ -678,21 +681,21 @@ function drawHomeTools(){                                     // top left: back 
   if(home.pick>=0&&!home.party){g.globalAlpha=home.x*home.z;arrow(20,18,2,.75,ICE)}g.globalAlpha=home.x;drawDots(W-24);
 }
 // The two aliens float in front, or wait inside the open portal.
-const seat=(i,open)=>open?[W/2+(i?1:-1)*homeR()*.24,H/2+8]:[W/2+(i?1:-1)*36,W>H?H*.86:H*.94];
+const seat=(i,open)=>open?[W/2+(i?1:-1)*homeR()*.24,homeY()+4]:[W/2+(i?1:-1)*36,W>H?H*.86:H*.94];
 function drift(open,ms=520){
   A.forEach((a,i)=>{const[x,y]=seat(i,open),[u1,w]=boardAt(x,y),v1=w-.3,u=a.u,v=a.v,s=a.scale,me=a.trip=(a.trip||0)+1;a.q.v=8;a.until=0;a.th.to=clamp((u1-u)*.6,-.6,.6);
     tween(calm.matches?1:ms,t=>{if(a.trip!==me)return;a.u=lerp(u,u1,t);a.v=lerp(v,v1,t);a.scale=lerp(s,open?1.15:1.25,t);a.z=16*sin(t*PI)},E.io,i*60).then(()=>{if(a.trip===me)a.th.to=0})});
 }
 function placeHome(put){
   if(!home.on)return;const big=home.pick>=0;
-  if(!big)for(let i=0;i<4;i++){const[x,y,r]=spotOf(i);put('p'+i,[x-r-6,y-r-6,2*r+12,2*r+30],0)}
-  else{const r=homeR();for(let k=0;k<LAST;k++){const[x,y]=around(W/2,H/2+4,r,k);put('d'+k,[x-15,y-15,30,30],0)}put('go',goBox())}
+  if(!big)for(let i=0;i<4;i++){const[x,y,r]=spotOf(i);put('p'+i,[x-r-6,y-r-6,2*r+12,2*r+12],0)}
+  else{const w=W>H?dotAt(1)[0]-dotAt(0)[0]:38;for(let k=0;k<LAST;k++){const[x,y]=dotAt(k);put('d'+k,[x-w/2,y-18,w,36],0)}put('go',goBox())}
 }
 function syncHome(){
   const ready=home.on&&busy===3&&!asleep,big=home.pick>=0;
   for(let i=0;i<4;i++){$('p'+i).hidden=!ready||big;$('p'+i).setAttribute('aria-label',`Portal ${i+1}, ${book[i].done.filter(d=>d).length} of ${LAST} solved`)}
   for(let k=0;k<LAST;k++){$('d'+k).hidden=!ready||!big||!!home.party;if(big)$('d'+k).setAttribute('aria-label',`Puzzle ${k+1}${book[home.pick].done[k]?', solved':''}`)}
-  $('go').hidden=!ready||!big||!!home.party||!goesOn(home.pick);$('home').hidden=home.on?!ready||!big:!!asleep;
+  $('go').hidden=!ready||!big||!!home.party;$('home').hidden=home.on?!ready||!big:!!asleep;
 }
 // The board twirls away and the portals come out. pick: open this one at once, as after the last puzzle of a chapter.
 async function goHome(pick=-1,{party,fresh}={}){
@@ -703,19 +706,19 @@ async function goHome(pick=-1,{party,fresh}={}){
   L=null;won=false;danced=false;finished=false;asleep=0;bend=null;net.ord=null;T=[];gone=[];gate=plate=null;waves=[];pulses=[];rings=[];ghosts=[];hud=0;deck.rise=0;deck.next=0;sky.night=0;sky.h=sky.v=0;frame(4);
   Object.assign(home,{on:true,pick,z:pick<0?0:1,dive:0,glow:0,dot:-1,party:!!party&&book[pick].done.every(d=>d)});
   A=['c','s'].map((k,i)=>{const[x,y]=seat(i,pick>=0),[u,v]=boardAt(x,y);return Object.assign(alien(i,k,u,v-.3),{z:0,scale:0})});
-  if(pick>=0){ch=pick;book[pick].at=goesOn(pick)||1}save();
+  if(pick>=0){ch=pick;book[pick].at=goesOn(pick)}save();
   A.forEach((a,i)=>tween(calm.matches?1:420,t=>a.scale=t*(pick<0?1.25:1.15),E.back,260+i*110));tone(262,420,{to:523,type:'sine'});
   if(pick<0)home.q.forEach((q,i)=>tween(1,()=>q.v=7,E.line,120+i*90));
   await tween(calm.matches?1:520,t=>home.x=t,E.out);if(!home.on)return;
   busy=3;home.at=now;sync();if(home.party)celebrateChapter(pick);
 }
-// All fifteen: the rim lights up once round, the aliens dance, and then all four portals are there to choose from.
+// All fifteen: the dots light up one after the other, the aliens dance, and then all four portals are there to choose from.
 async function celebrateChapter(c){
   const here=()=>home.on&&home.pick===c&&home.party&&!asleep;$('say').textContent='Chapter complete';A.forEach(a=>feel(a,'happy',99999));
-  for(let k=0;k<LAST;k++){tween(1,()=>{if(!here())return;home.dot=k;const[x,y]=around(W/2,H/2+4,homeR(),k);burst(x,y,6,[HUE[c],WHITE],{v:80,g:60,ms:600});tone(392*2**(k/12),160)},E.line,k*75)}
+  for(let k=0;k<LAST;k++){tween(1,()=>{if(!here())return;home.dot=k;const[x,y]=dotAt(k);burst(x,y,6,[HUE[c],WHITE],{v:80,g:60,ms:600});tone(392*2**(k/12),160)},E.line,k*75)}
   await wait(LAST*75+80);if(!here())return;home.dot=-1;tween(1400,t=>{if(here())home.glow=sin(t*PI)});[523,659,784,1047].forEach((f,i)=>tone(f,300,{at:i*90}));
   for(let r=0;r<3;r++){if(!here())return;await Promise.all(A.map((a,i)=>{a.q.v=10;return tween(calm.matches?1:480,t=>{if(here()){a.z=34*4*t*(1-t);a.turn=a.side*TAU*E.io(t)}},E.line,i*90).then(()=>{a.z=0;a.turn=0;a.q.v=-9})}));
-    if(here()&&!r)burst(W/2,H/2,26,[HUE[c],GOLD,WHITE],{v:200,g:120,ms:1100})}
+    if(here()&&!r)burst(W/2,homeY(),26,[HUE[c],GOLD,WHITE],{v:200,g:120,ms:1100})}
   await wait(500);A.forEach(a=>a.mood='');if(here())openPortal(-1);
 }
 async function openPortal(i){
@@ -726,7 +729,7 @@ async function openPortal(i){
 }
 async function dive(n){                                       // the aliens twirl into the portal and come out on the board
   if(busy!==3||home.pick<0||!n)return;const c=home.pick,me=home.at;busy=2;deck.q.v=14;home.dot=n-1;sync();tone(300,620,{to:1200,type:'sine'});
-  const from=A.map(a=>[a.u,a.v,a.scale]),[u1,w]=boardAt(W/2,H/2+10);
+  const from=A.map(a=>[a.u,a.v,a.scale]),[u1,w]=boardAt(W/2,homeY()+10);
   if(!calm.matches)await tween(300,t=>A.forEach((a,i)=>a.z=20*4*t*(1-t)));
   await tween(calm.matches?1:560,t=>{home.dive=t;A.forEach((a,i)=>{a.u=lerp(from[i][0],u1,t);a.v=lerp(from[i][1],w-.3,t);a.scale=from[i][2]*(1-t);a.turn=t*t*8*a.side})},E.in);
   if(!home.on||home.at!==me)return;A=[];trip=calm.matches?null:'spiral';home.on=false;home.x=home.z=home.dive=0;home.pick=-1;home.dot=-1;
