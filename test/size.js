@@ -1,0 +1,2 @@
+const {open}=require('./film.js');(async()=>{for(const[w,h,l]of[[810,1080,112],[390,844,85],[1366,1024,150],[1280,600,37]]){const{b,p}=await open(w,h);await p.evaluate(async l=>{game.load(l);await go(150)},l);await p.screenshot({path:`/tmp/s${w}.jpg`,type:'jpeg'});
+ if(w===810)console.log('long energy',await p.evaluate(async()=>{game.setMode('one');game.load(161);await go(150);return [game.L.limit,game.busy]}));await b.close()}})()

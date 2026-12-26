@@ -1,0 +1,14 @@
+// worker: node find.js from to step offset -> json of candidates
+const {Worker,isMainThread,workerData,parentPort}=require('worker_threads');const fs=require('fs');
+const E=()=>new Function('module',fs.readFileSync(__dirname+'/../engine.js','utf8')+';return {attempt,seeded,spec,pairings,limitFor}')({});
+let S=1;const R=()=>{S=(S*16807)%2147483647;return S/2147483647};
+function sim(E,p,D,eps,lim){const pairs=p.pp??=E.pairings(p.kinds,true),H=p.hh??=new Map(),h=u=>{let x=H.get(u);if(x===undefined){const a=p.cells(u);x=Math.min(...pairs.map(o=>a.reduce((t,c,i)=>t+p.solo[o[i]][c],0)));H.set(u,x)}return x};
+ const M=p.mm??=new Map(),best=(u,d)=>{if(p.left[u]===0)return -5-d;if(!d)return h(u);const k=u*8+d;let b=M.get(k);if(b!==undefined)return b;b=h(u)+.3;for(let m=0;m<4;m++){const v=p.move(u,m);if(v!==u)b=Math.min(b,best(v,d-1))}M.set(k,b);return b};
+ let u=p.code(p.start);const vis={};for(let i=0;i<lim;i++){vis[u]=(vis[u]||0)+1;const c=[0,1,2,3].filter(m=>p.move(u,m)!==u);let m;if(R()<eps)m=c[R()*c.length|0];else{let bs=1e9;for(const q of c){const v=p.move(u,q),s=best(v,D-1)+(vis[v]||0)*1.5+R()*.5;if(s<bs){bs=s;m=q}}}u=p.move(u,m);if(p.left[u]===0)return 1}return 0}
+if(isMainThread){const LIST=(process.env.LIST||'').split(',').filter(Boolean).map(Number),N=LIST.length||+process.argv[2],first=+process.argv[3]||1,out={};let next=first,done=0;const t0=Date.now();
+ for(let w=0;w<4;w++){const k=new Worker(__filename,{workerData:{ms:+process.argv[4]||4000}});const go=()=>next<=N?k.postMessage(LIST.length?LIST[next++-1]:next++):k.terminate();k.on('message',m=>{out[m.l]=m;go();if(++done===N-first+1){fs.writeFileSync(process.argv[5]||'found.json',JSON.stringify(out));
+  for(const o of Object.values(out)){const l=o.l;console.log(l,o.sp,'tried',o.tried,'found',o.found,'ms/found',Math.round(o.ms/Math.max(1,o.found)),'ease',o.pick.map(x=>x.e.toFixed(2)).join(' '),'path',o.pick[0]?.path)}console.log((Date.now()-t0)/1000,'s')}});go()}
+}else{const e=E();parentPort.on('message',l=>{const s=e.spec(l,'full'),t0=Date.now(),pick=[];let tried=0,found=0;
+ for(let v=0;v<4;v++){const c=[],t1=Date.now();for(let k=0;k<46656&&Date.now()-t1<workerData.ms/4&&c.length<14;k++){tried++;const p=e.attempt(s,e.seeded(l,v,k));if(!p)continue;found++;const lim=e.limitFor(p.shortest);let w=0;for(let i=0;i<120;i++)w+=sim(e,p,2,.12,lim);const x=p.path.filter(m=>m%2===0).length;c.push({k,e:w/120,sh:Math.min(x,p.path.length-x),path:p.path.map(m=>'RDLU'[m]).join('')})}
+  c.sort((a,b)=>Math.abs(a.e-s.ease)-Math.abs(b.e-s.ease)+(s.target>3?.25*((b.sh>1)-(a.sh>1)):0));const used=pick.map(q=>q.path);const q=c.find(q=>!used.includes(q.path))||c[0];if(q)pick.push(q)}
+ parentPort.postMessage({l,sp:[s.n,s.kinds,'w'+s.walls,s.slide?'S'+s.slide:'',s.warp?'W':'',s.gate?'G':'','t'+s.target].join(' '),tried,found,ms:Date.now()-t0,pick})})}
