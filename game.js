@@ -639,11 +639,11 @@ function side(move){                                          // the two pairs o
 
 // ---------------------------------------------------------------- the four portals: where every session starts and every chapter ends
 // Closed, a portal shows only its number. The open one has its fifteen puzzles in a row below; a dot lights up for each one solved.
-const dotAt=k=>{const row=W>H?LAST:5,d=min(40,(W-44)/(row-1)),y=W>H?H-38:H*.68;return [W/2+(k%row-(row-1)/2)*d,y+floor(k/row)*36]};
+const dotAt=k=>{const row=W>H?LAST:5,d=min(40,(W-44)/(row-1)),y=W>H?H-32:H*.74;return [W/2+(k%row-(row-1)/2)*d,y+floor(k/row)*36]};
 function portal(x,y,r,col,o={}){
-  if(r<=1)return;const n=o.plain?26:40,from=o.plain?.08:.52,turns=o.plain?1.6:.8;
+  if(r<=1)return;const n=o.plain?26:44,turns=o.plain?1.6:1.15,out=o.plain?1:.92;
   if(!o.plain)disc(x,y,r,mix(BG,col,.13));
-  for(const arm of o.plain?[0]:[0,1]){const p=[];for(let i=0;i<=n;i++){const t=i/n,q=r*(from+(1-from)*t**.8),a=t*TAU*turns+arm*PI+o.spin;p.push([x+q*cos(a),y+q*sin(a)])}line(p,o.plain?col:mix(BG,col,.8+.2*(o.hot||0)),o.thin||2)}
+  for(const arm of o.plain?[0]:[0,1]){const p=[];for(let i=0;i<=n;i++){const t=i/n,q=r*out*(.08+.92*t**.8),a=t*TAU*turns+arm*PI+o.spin;p.push([x+q*cos(a),y+q*sin(a)])}line(p,o.plain?col:mix(BG,col,.68+.3*(o.hot||0)),o.thin||2)}
   if(o.full)glimmer(x,y,r,col);
 }
 // A finished portal glimmers: now and then a small star lights up on it, each time in another place.
@@ -652,13 +652,13 @@ function glimmer(x,y,r,col){
     g.fillStyle=mix(col,WHITE,.7);g.fillRect(u-l,v,2*l+1,1);g.fillRect(u,v-l,1,2*l+1);g.fillRect(u-1,v-1,3,3)}
 }
 // Where portal i is drawn now. The open one comes to the middle and grows; the others make room.
-const homeR=()=>min(H*.32,W/2-50,104),homeY=()=>W>H?H*.43:H*.38;
+const homeR=()=>min(H*.27,W/2-50,104),homeY=()=>W>H?H*.34:H*.32;
 function spotOf(i){
   const wide=W>H,r0=wide?min(38,W/11,H*.15):min(52,W*.17),x0=wide?W/2+(i-1.5)*W*.232:W/2+(i%2-.5)*W*.46,y0=wide?H*.42:H*.25+(i>>1)*r0*2.7,mine=i===home.pick,z=E.io(home.z),bob=calm.matches?0:sin(now/1300+i*1.4)*2.5*(1-z);
   if(!mine)return [x0,y0+bob,r0*(1-z)*(1+home.q[i].x*.15)];
   return [lerp(x0,W/2,z),lerp(y0,homeY(),z)+bob,lerp(r0,homeR(),z)*(1+home.q[i].x*.12)*(1+E.in(home.dive)*3)];
 }
-const goBox=()=>[round(W/2)-42,round(homeY())+26,84,40];
+const goBox=()=>[round(W/2)-42,round(homeY()+homeR())+10,84,38];
 // The puzzle a chapter goes on with: where they stopped, or the first one that is still open. A finished chapter starts over.
 function goesOn(c){const b=book[c],k=[...Array(LAST).keys()].map(i=>(b.at-1+i)%LAST).find(i=>!b.done[i]);return k===undefined?1:k+1}
 function drawHome(){
@@ -666,11 +666,11 @@ function drawHome(){
   for(let i=0;i<4;i++){
     const[x,y,r]=spotOf(i),mine=i===home.pick,b=book[i],z=mine?home.z:0,col=HUE[i];if(r<2)continue;g.globalAlpha=fade;
     portal(x,y,r,col,{spin:now/2600*(i%2?-1:1)+home.dive**2*9+home.glow*3,full:b.done.every(d=>d),hot:home.glow*mine});
-    if(z<1){g.globalAlpha=fade*(1-z)**2;word(String(i+1),x+1,y,mix(col,WHITE,.55),r>42?5:4)}
+    if(z<1){g.globalAlpha=fade*(1-z)**2;const k=r>42?5:4,back=mix(BG,col,.13);for(const[a,c]of[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])word(String(i+1),x+1+a,y+c,back,k);word(String(i+1),x+1,y,mix(col,WHITE,.6),k)}      // a dark edge keeps the number clear of the swirl
     if(mine&&z>.5){
       const on=goesOn(i);g.globalAlpha=fade*clamp(z*2-1)*(1-clamp(home.dive*3));
-      b.done.forEach((d,k)=>{const[u,v]=dotAt(k),hot=k===home.dot?1:0,beat=k+1===on&&!home.party?.5+.5*sin(now/260):0,q=6.5+beat+hot*2.5;
-        disc(u,v,q,d?mix(col,WHITE,hot*.6):BG);g.strokeStyle=mix(d?col:mix(BG,col,.6),WHITE,beat*.7+hot*.3);g.lineWidth=2;g.beginPath();g.arc(u,v,q,0,TAU);g.stroke()});
+      b.done.forEach((d,k)=>{const[u,v]=dotAt(k),hot=k===home.dot?1:0,beat=k+1===on&&!home.party?.5+.5*sin(now/260):0,q=11+beat+hot*2;
+        disc(u,v,q,d?mix(col,WHITE,hot*.6):BG);g.strokeStyle=mix(d?col:mix(BG,col,.6),WHITE,beat*.7+hot*.3);g.lineWidth=2;g.beginPath();g.arc(u,v,q,0,TAU);g.stroke();word(String(k+1),round(u)+.5,round(v)+.5,d?BG:mix(col,WHITE,.6),1)});
       if(!home.party){const[u,v,w,h]=goBox(),s=deck.q.x,p=.5+.5*sin(now/260);drawKey(u,v,w,h,s,mix('#5fae12','#8ede2e',p),'#2c5a08');arrow(u+w/2+sin(now/260)*2.4,v+h/2+s*4.4,0,1.15,'#f4ffd9')}
     }
   }
@@ -681,7 +681,7 @@ function drawHomeTools(){                                     // top left: back 
   if(home.pick>=0&&!home.party){g.globalAlpha=home.x*home.z;arrow(20,18,2,.75,ICE)}g.globalAlpha=home.x;drawDots(W-24);
 }
 // The two aliens float in front, or wait inside the open portal.
-const seat=(i,open)=>open?[W/2+(i?1:-1)*homeR()*.24,homeY()+4]:[W/2+(i?1:-1)*36,W>H?H*.86:H*.94];
+const seat=(i,open)=>open?[W/2+(i?1:-1)*homeR()*.31,homeY()+20]:[W/2+(i?1:-1)*36,W>H?H*.86:H*.94];
 function drift(open,ms=520){
   A.forEach((a,i)=>{const[x,y]=seat(i,open),[u1,w]=boardAt(x,y),v1=w-.3,u=a.u,v=a.v,s=a.scale,me=a.trip=(a.trip||0)+1;a.q.v=8;a.until=0;a.th.to=clamp((u1-u)*.6,-.6,.6);
     tween(calm.matches?1:ms,t=>{if(a.trip!==me)return;a.u=lerp(u,u1,t);a.v=lerp(v,v1,t);a.scale=lerp(s,open?1.15:1.25,t);a.z=16*sin(t*PI)},E.io,i*60).then(()=>{if(a.trip===me)a.th.to=0})});
