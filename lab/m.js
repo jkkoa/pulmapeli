@@ -1,5 +1,5 @@
 const fs=require('fs');const src=fs.readFileSync(process.argv[2]||'../engine.js','utf8');
-const E=new Function('module',src+';return {makeLevel,follow,spec,easier,pairings,play,NONE}')({});
+const E=new Function('module',src+';return {makeLevel,spec,pairings,play,NONE}')({});
 // exact chance that a player wins within the limit. how: random = any key that moves something; greedy = always a key that brings the aliens closest, never plans
 function chance(p,how){const size=p.size,h=new Map(),pairs=E.pairings(p.kinds,true);const H=u=>{let x=h.get(u);if(x===undefined){const a=p.cells(u);x=Math.min(...pairs.map(o=>a.reduce((t,c,i)=>t+p.solo[o[i]][c],0)));h.set(u,x)}return x};
  let cur=new Map([[p.code(p.start),1]]),win=0;const memo=new Map();
