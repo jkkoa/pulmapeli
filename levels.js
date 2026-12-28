@@ -3,12 +3,12 @@
 // M violet (mirrored) alien and m its target, + arrow square, @ spiral, p plate, g flower gate, . empty.
 const CHAPTERS=[
   [ // 1. Moving together, then arrows
-    'A.. ... .a.',                      // 1. One alien, two players: one brings it across, the other brings it down.
-    'aa. ... .AA',                      // 2. Both aliens move at once, like one team.
-    'A.. ..a A.a',                      // 3. The edge stops one alien while the other catches up.
-    '..A Aaa #..',                      // 4. A rock makes one alien wait while the other drops in beside it.
-    '.a. AaA #.#',                      // 5. Tuck one alien into the nook so that the other can come in above it.
-    '..a. .#A. aA#. ....',              // 6. Step away first, so that the last press brings both home together.
+    'AA. ..a #.a',                      // 1. Side by side, but the rock catches one, so they end up one above the other.
+    'Aa. #A. .a.',                      // 2. Line up at the wall first, then step in together.
+    '.#. a.a .AA',                      // 3. Neighbours split round the rock and drop on opposite sides.
+    '.... ..a# #A.. A.a.',              // 4. One climbs while the rock holds the other, then both walk across.
+    'aA# A.a .#.',                      // 5. The target next door belongs to the friend.
+    '.a.. A..A .#.a ....',              // 6. One goes a step past home, and the last press lands both.
     '.... .a.. .a.A #A..',              // 7. Wait against the rock until the friend stands right on top, then go up as a tower.
     '.... .... #aa# A..A',              // 8. Hug at the side wall, slide back to the middle, go through the doorway together.
     '.A.. .#.. a... #Aa.',              // 9. Every press moves only one alien, because rocks and edges hold the other.
@@ -20,10 +20,10 @@ const CHAPTERS=[
     '.... .... .++a .aAA',              // 15. Finale: right beside the targets, but the way home is round the back and one big launch.
   ],
   [ // 2. The flower gate, then spirals
-    'apA .a# .gA',                      // 1. The shut gate stops you; when a friend stands on the plate you can walk in.
-    '.A. Apg a#a',                      // 2. Step on the plate, then hop through the gate you opened yourself.
-    'aAp ##a A.g',                      // 3. Stay on the plate by pushing against the edge while the friend walks through.
-    'A#p g.A #aa',                      // 4. Step away from the target first, because the plate is there.
+    '.#A aag .pA',                      // 1. The shut gate stops you; a friend on the plate opens it. Only one press moves anything, and it shows this.
+    '#.a Aag p#A',                      // 2. Walk away from home first, because the plate is there.
+    'Aap .A# ag.',                      // 3. Walk past home to the plate, then one press lands both.
+    'g.A #pA #aa',                      // 4. The gate is a side pocket that lets two in a tower come down side by side.
     '#a#. .gA. a.p. ..A.',              // 5. The gate that let one alien through shuts again and holds the other back.
     '#.a Aga Ap#',                      // 6. One plate lets both through the same gate, one after the other.
     '.ga A.# Apa',                      // 7. The one who opened the gate is carried along and has to come back down.
@@ -37,11 +37,11 @@ const CHAPTERS=[
     'agaA #@.p .#@. .A..',              // 15. Finale: one dives into the closed room, the other opens its gate, and both come home on the last press.
   ],
   [ // 3. The violet alien
-    '.m. .#. .M.',                      // 1. The violet alien goes the other way when you press left or right.
-    'A..M .... .am. ....',              // 2. One press makes the two come together like a hug.
-    'a.m ..# M.A',                      // 3. Up, sideways, up, sideways: the pair zigzags.
-    'M... ...A m.a# ....',              // 4. Meet in the middle, then bounce apart onto the targets.
-    '.mm. .##. M..M ....',              // 5. Two violets walk the same way, so they fill the pocket one at a time.
+    'M... ...A m.a# ....',              // 1. The violet alien goes the other way: meet in the middle, then bounce apart.
+    '.... .a.. A.#M ..m.',              // 2. The rock is a lid that keeps violet home while lime climbs on.
+    '.A. .M# am.',                      // 3. Lime steps off violet's back while the rock holds violet.
+    '.m. MAa ##.',                      // 4. Lime ducks into the corner, where left and right can't move it, while violet walks on alone.
+    '.... #am. .M.. .A..',              // 5. Go one row too high to get level, then both step down.
     '.... A.#M .... .ma.',              // 6. Swap sides without walking through each other: a rock holds one back a row.
     'M.A .m+ .a.',                      // 7. First arrow: one press carries lime two squares and violet one.
     '.a. #mA M+.',                      // 8. Step away from home so that both can step home together.
@@ -54,9 +54,9 @@ const CHAPTERS=[
     'A..M .@.@ .... m..a',              // 15. Finale: swap corners. They can't pass each other, but the spiral lets lime jump over.
   ],
   [ // 4. Everything together, with three aliens at the very end
-    '@.. a+@ aAA',                      // 1. One press sets off both the arrow and the spiral.
+    'A#a m.M gp.',                      // 1. Violet and gate: cross over at the bottom, then both go up.
     'M... +#a. .m#+ ...A',              // 2. Each rides an arrow round its own rock, then one press turns both to the middle.
-    'm.a Mpg ..A',                      // 3. Crossing paths: violet passes the plate, then lime uses it to get through the gate.
+    'A#p ga@ A@a',                      // 3. Gate and spiral: through the spiral, hold the plate, and one press brings both home.
     'A+p Aag a..',                      // 4. The arrow throws you onto the plate, and from there straight into the gate.
     '.AA. @..@ .+.a .a..',              // 5. Fall side by side; one press splits them, one through the spiral and one on foot.
     'M.#A p..g ..a. m...',              // 6. A relay: lime is in the gateway in the very press that violet leaves the plate.
